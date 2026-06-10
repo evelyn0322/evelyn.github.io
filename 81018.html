@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>APCS o711 裝飲料互動模擬器</title>
+    <style>
+        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; background: #f0f0f0; padding: 15px; border-radius: 8px; }
+        .vis-container { position: relative; width: 300px; height: 400px; border-bottom: 4px solid #333; display: flex; flex-direction: column-reverse; align-items: center; }
+        .cup-part { border: 2px solid #333; border-bottom: none; position: relative; transition: all 0.3s; }
+        .liquid { position: absolute; bottom: 0; left: 0; width: 100%; background-color: rgba(52, 152, 219, 0.7); transition: height 0.5s ease-out; }
+        .info { margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h2>o711 裝飲料 模擬器</h2>
+    
+    <div class="controls">
+        <label>下層寬度 (w1): <input type="number" id="w1" value="30" min="1"></label>
+        <label>下層高度 (h1): <input type="number" id="h1" value="100" min="1"></label>
+        <label>上層寬度 (w2): <input type="number" id="w2" value="50" min="1"></label>
+        <label>上層高度 (h2): <input type="number" id="h2" value="100" min="1"></label>
+        <label style="grid-column: span 2;">當前水量 (v): 
+            <input type="range" id="volRange" min="0" max="400000" value="0" style="width: 100%;">
+            <input type="number" id="volInput" value="0"> cm³
+        </label>
+    </div>
+
+    <div class="vis-container" id="cup">
+        <!-- 下層容器 -->
+        <div id="bottomPart" class="cup-part">
+            <div id="bottomLiquid" class="liquid"></div>
+        </div>
+        <!-- 上層容器 -->
+        <div id="topPart" class="cup-part">
+            <div id="topLiquid" class="liquid"></div>
+        </div>
+    </div>
+
+    <div class="info" id="status">當前高度: 0 cm / 總量: 0 cm³</div>
+
+    <script>
+        const inputs = ['w1', 'h1', 'w2', 'h2', 'volRange', 'volInput'];
+        
+        function update() {
+            const w1 = parseFloat(document.getElementById('w1').value);
+            const h1 = parseFloat(document.getElementById('h1').value);
+            const w2 = parseFloat(document.getElementById('w2').value);
+            const h2 = parseFloat(document.getElementById('h2').value);
+            let v = parseFloat(document.getElementById('volInput').value);
+
+            // 計算體積限制 [1]
+            const v1_max = w1 * w1 * h1;
+            const v2_max = w2 * w2 * h2;
+            const total_max = v1_max + v2_max;
+
+            // 確保水量不超過杯子容量 [1]
+            if (v > total_max) v = total_max;
+            document.getElementById('volRange').max = total_max;
+            document.getElementById('volRange').value = v;
+            document.getElementById('volInput').value = v;
+
+            // 視覺化調整
+            const bPart = document.getElementById('bottomPart');
+            const tPart = document.getElementById('topPart');
+            const bLiq = document.getElementById('bottomLiquid');
+            const tLiq = document.getElementById('topLiquid');
+
+            bPart.style.width = w1 + 'px';
+            bPart.style.height = h1 + 'px';
+            tPart.style.width = w2 + 'px';
+            tPart.style.height = h2 + 'px';
+
+            let currentH = 0;
+            if (v <= v1_max) {
+                // 水在下層 [1]
+                const h = v / (w1 * w1);
+                bLiq.style.height = h + 'px';
+                tLiq.style.height = '0px';
+                currentH = h;
+            } else {
+                // 下層滿了，往上層流 [1]
+                bLiq.style.height = h1 + 'px';
+                const h = (v - v1_max) / (w2 * w2);
+                tLiq.style.height = h + 'px';
+                currentH = h1 + h;
+            }
+
+            document.getElementById('status').innerText = 
+                `當前高度: ${currentH.toFixed(2)} cm / 水量: ${v.toFixed(0)} cm³ (最大: ${total_max})`;
+        }
+
+        inputs.forEach(id => {
+            document.getElementById(id).addEventListener('input', (e) => {
+                if (id === 'volRange') document.getElementById('volInput').value = e.target.value;
+                if (id === 'volInput') document.getElementById('volRange').value = e.target.value;
+                update();
+            });
+        });
+
+        update();
+    </script>
+</body>
+</html>
